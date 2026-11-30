@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>新手父母育兒庫存管理系統 | Baby Inventory Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --card-white: #FFFFFF;
+      --teal-primary: #2A7B76;
+      --teal-dark: #1F5E5A;
+      --teal-light: #EBF5F4;
+      --amber-alert: #D97706;
+      --coral-danger: #DC2626;
+      --border-warm: #E8E2D9;
+      --text-main: #2D2A26;
+      --text-muted: #6E685F;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-8">
+
+  <!-- Top Header (Desktop & Mobile) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E8E2D9]">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#2A7B76] text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="baby" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base md:text-lg font-bold tracking-tight truncate text-[#2D2A26]">育兒庫存小管家</h1>
+          <p class="text-[11px] text-[#6E685F] hidden xl:block">新手父母共同管理・相片・位置・補貨提醒・成長階段</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-[#FAF8F5] p-1 rounded-xl border border-[#E8E2D9]">
+        <button data-nav="inventory" class="nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="package" class="w-4 h-4"></i>
+          <span>總庫存</span>
+        </button>
+        <button data-nav="restock" class="nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span>補貨清單</span>
+          <span id="desktop-restock-badge" class="hidden px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-white">0</span>
+        </button>
+        <button data-nav="todos" class="nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>待辦事項</span>
+          <span id="desktop-todo-badge" class="hidden px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-[#2A7B76] text-white">0</span>
+        </button>
+        <button data-nav="stages" class="nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>成長階段</span>
+        </button>
+        <button data-nav="guide" class="nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span>整理指南</span>
+        </button>
+        <button data-nav="settings" class="nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>分類與設定</span>
+        </button>
+      </nav>
+
+      <!-- Right Actions: User Switcher + Quick Add -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="user-switch-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E8E2D9] bg-[#FAF8F5] hover:bg-[#F2EDE4] text-xs font-medium transition" title="切換目前使用成員">
+          <span id="active-user-avatar" class="w-5 h-5 rounded-full bg-[#2A7B76] text-white flex items-center justify-center text-[11px] font-bold">媽</span>
+          <span id="active-user-name" class="hidden sm:inline">媽媽</span>
+        </button>
+        <button id="btn-open-add" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2A7B76] hover:bg-[#1F5E5A] text-white text-sm font-semibold shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">新增物品</span>
+          <span class="sm:hidden">新增</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+
+    <!-- ==================== VIEW 1: INVENTORY ==================== -->
+    <section id="view-inventory" class="space-y-4 animate-fade-in">
+      <!-- Summary KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 border border-[#E8E2D9] shadow-sm">
+          <div class="text-xs text-[#6E685F] flex items-center justify-between">
+            <span>已記錄物品</span>
+            <i data-lucide="boxes" class="w-4 h-4 text-[#2A7B76]"></i>
+          </div>
+          <div id="kpi-total-items" class="text-2xl font-bold mt-1">0</div>
+        </div>
+        <button id="kpi-restock-card" class="text-left bg-white rounded-2xl p-3.5 border border-[#E8E2D9] hover:border-amber-400 shadow-sm transition">
+          <div class="text-xs text-[#6E685F] flex items-center justify-between">
+            <span>需要補貨</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div id="kpi-restock-count" class="text-2xl font-bold mt-1 text-amber-600">0</div>
+        </button>
+        <button id="kpi-expiring-card" class="text-left bg-white rounded-2xl p-3.5 border border-[#E8E2D9] hover:border-rose-400 shadow-sm transition">
+          <div class="text-xs text-[#6E685F] flex items-center justify-between">
+            <span>快將過期</span>
+            <i data-lucide="calendar-clock" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <div id="kpi-expiring-count" class="text-2xl font-bold mt-1 text-rose-600">0</div>
+        </button>
+        <button id="kpi-zero-card" class="text-left bg-white rounded-2xl p-3.5 border border-[#E8E2D9] hover:border-[#2A7B76] shadow-sm transition">
+          <div class="text-xs text-[#6E685F] flex items-center justify-between">
+            <span>零存貨（保留紀錄）</span>
+            <i data-lucide="history" class="w-4 h-4 text-slate-500"></i>
+          </div>
+          <div id="kpi-zero-count" class="text-2xl font-bold mt-1 text-slate-700">0</div>
+        </button>
+      </div>
+
+      <!-- Search + Quick Actions Bar -->
+      <div class="bg-white rounded-2xl p-3.5 border border-[#E8E2D9] shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-[#6E685F] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" placeholder="搜尋物品名稱、牌子、型號、存放位置或備註..." class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:ring-2 focus:ring-[#2A7B76]/30 focus:border-[#2A7B76]" />
+            <button id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-[#6E685F] hover:text-[#2D2A26]">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <select id="sort-select" class="px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm text-[#2D2A26] focus:outline-none focus:border-[#2A7B76]">
+              <option value="updated">排序：最近更新</option>
+              <option value="stock-asc">排序：存量由少到多</option>
+              <option value="location">排序：依存放位置</option>
+              <option value="name">排序：物品名稱</option>
+            </select>
+            <button id="btn-quick-capture" class="px-3.5 py-2.5 rounded-xl bg-[#EBF5F4] text-[#2A7B76] hover:bg-[#d8ecea] text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>快速拍照入庫</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- Status & Tag Quick Filters -->
+        <div id="quick-filter-pills" class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[#F2EDE4]"></div>
+      </div>
+
+      <!-- Inventory Grid -->
+      <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Empty State -->
+      <div id="inventory-empty" class="hidden bg-white rounded-2xl border border-[#E8E2D9] p-10 text-center space-y-3">
+        <div class="w-12 h-12 rounded-full bg-[#FAF8F5] mx-auto flex items-center justify-center text-[#6E685F]">
+          <i data-lucide="package-search" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-base font-semibold">找不到符合條件的育兒用品</h3>
+        <p class="text-sm text-[#6E685F]">試試清除搜尋關鍵字或切換分類，或者立即新增一件物品。</p>
+        <button id="btn-reset-filters" class="px-4 py-2 rounded-xl bg-[#2A7B76] text-white text-sm font-medium">重設所有篩選</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: RESTOCK LIST ==================== -->
+    <section id="view-restock" class="hidden space-y-4 animate-fade-in">
+      <div class="bg-white rounded-2xl p-4 md:p-5 border border-[#E8E2D9] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="shopping-cart" class="w-5 h-5 text-amber-600"></i>
+            <span>自動補貨清單</span>
+          </h2>
+          <p class="text-sm text-[#6E685F] mt-0.5">當「現有數量」低於或等於「補貨警戒線」，或被標記「需要補貨」時會自動出現在此。補貨後會保留過往品牌紀錄。</p>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs text-[#6E685F]">預估補貨總預算</div>
+          <div id="restock-total-budget" class="text-xl font-bold text-[#2A7B76]">HK$0</div>
+        </div>
+      </div>
+
+      <div id="restock-list" class="space-y-3"></div>
+
+      <div id="restock-empty" class="hidden bg-white rounded-2xl border border-[#E8E2D9] p-10 text-center space-y-2">
+        <div class="text-3xl">🎉</div>
+        <h3 class="text-base font-semibold">目前所有用品存貨充足！</h3>
+        <p class="text-sm text-[#6E685F]">沒有低於警戒線的消耗品。當數量減少時，系統會自動為你列入清單。</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2.5: TODOS ==================== -->
+    <section id="view-todos" class="hidden space-y-4 animate-fade-in">
+      <div class="bg-white rounded-2xl p-4 md:p-5 border border-[#E8E2D9] shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold flex items-center gap-2">
+              <i data-lucide="check-square" class="w-5 h-5 text-[#2A7B76]"></i>
+              <span>育兒待辦事項與提醒</span>
+            </h2>
+            <p class="text-sm text-[#6E685F] mt-0.5">記錄要清洗、整理、購買或檢查有效期的任務，爸爸媽媽可分配負責人。</p>
+          </div>
+          <button id="btn-sync-inventory-todos" class="px-3.5 py-2 rounded-xl bg-[#EBF5F4] text-[#2A7B76] hover:bg-[#d8ecea] text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto transition">
+            <i data-lucide="wand-2" class="w-4 h-4"></i>
+            <span>一鍵從庫存產生提醒</span>
+          </button>
+        </div>
+
+        <form id="add-todo-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-[#F2EDE4]">
+          <input id="todo-title-input" type="text" required placeholder="輸入待辦事項（例如：清洗新奶樽、收拾細咗嘅 NB 衫）" class="sm:col-span-5 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" />
+          <select id="todo-priority-input" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm">
+            <option value="high">🔴 優先處理</option>
+            <option value="normal" selected>🟡 一般提醒</option>
+            <option value="low">🟢 有空再做</option>
+          </select>
+          <select id="todo-assignee-input" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm">
+            <option value="共同">👨‍👩‍👦 共同</option>
+            <option value="媽媽">👩 媽媽</option>
+            <option value="爸爸">👨 爸爸</option>
+          </select>
+          <input id="todo-date-input" type="date" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" title="提醒日期" />
+          <button type="submit" class="sm:col-span-1 px-4 py-2.5 rounded-xl bg-[#2A7B76] hover:bg-[#1F5E5A] text-white text-sm font-semibold">新增</button>
+        </form>
+
+        <div id="todo-filter-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <div id="todo-list" class="space-y-2.5"></div>
+
+      <div id="todo-empty" class="hidden bg-white rounded-2xl border border-[#E8E2D9] p-10 text-center space-y-2">
+        <div class="text-3xl">✨</div>
+        <h3 class="text-base font-semibold">暫時沒有符合條件的待辦事項</h3>
+        <p class="text-sm text-[#6E685F]">你可以在上方新增任務，或按「一鍵從庫存產生提醒」自動檢查補貨與過期物品。</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: GROWTH STAGES ==================== -->
+    <section id="view-stages" class="hidden space-y-4 animate-fade-in">
+      <div class="bg-white rounded-2xl p-4 md:p-5 border border-[#E8E2D9] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-[#2A7B76]"></i>
+            <span>BB 成長階段管理</span>
+          </h2>
+          <p class="text-sm text-[#6E685F] mt-0.5">追蹤衣物尺寸、尿片碼數、奶嘴階段與玩具適齡，避免「未拆封就唔啱著」或買重複。</p>
+        </div>
+        <div class="flex items-center gap-2.5 bg-[#FAF8F5] px-3.5 py-2.5 rounded-xl border border-[#E8E2D9]">
+          <span class="text-xs font-medium text-[#6E685F] whitespace-nowrap">寶寶目前階段：</span>
+          <select id="baby-stage-select" class="bg-white border border-[#E8E2D9] rounded-lg px-2.5 py-1.5 text-sm font-semibold text-[#2A7B76] focus:outline-none">
+            <option value="NB">NB 初生（0–1 個月）</option>
+            <option value="0-3M">0–3M（1–3 個月）</option>
+            <option value="3-6M">3–6M（3–6 個月）</option>
+            <option value="6-12M">6–12M（6–12 個月）</option>
+            <option value="12M+">12M+（1 歲以上）</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="stages-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: 4-PHASE GUIDE ==================== -->
+    <section id="view-guide" class="hidden space-y-4 animate-fade-in">
+      <div class="bg-white rounded-2xl p-5 border border-[#E8E2D9] shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold">新手父母整理起步指南（4 個階段）</h2>
+            <p class="text-sm text-[#6E685F]">唔好第一日就逐件輸入所有資料，跟住以下 4 個階段慢慢整理就唔會半途而廢。</p>
+          </div>
+          <div class="text-sm font-semibold text-[#2A7B76] bg-[#EBF5F4] px-3 py-1.5 rounded-xl self-start sm:self-auto">
+            完成進度：<span id="guide-progress-text">0 / 4</span>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-[#FAF8F5] rounded-full overflow-hidden border border-[#E8E2D9]">
+          <div id="guide-progress-bar" class="h-full bg-[#2A7B76] transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="guide-phases" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: SETTINGS & CATEGORIES ==================== -->
+    <section id="view-settings" class="hidden space-y-5 animate-fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Category Management -->
+        <div class="bg-white rounded-2xl p-5 border border-[#E8E2D9] shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">主分類管理</h2>
+              <p class="text-xs text-[#6E685F]">可自由新增、改名、合併或刪除分類，隨 BB 成長靈活調整。</p>
+            </div>
+            <button id="btn-merge-cat-modal" class="px-3 py-1.5 rounded-lg border border-[#E8E2D9] hover:bg-[#FAF8F5] text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+              <span>合併分類</span>
+            </button>
+          </div>
+
+          <form id="add-category-form" class="flex gap-2">
+            <input id="new-cat-emoji" type="text" value="🏷️" maxlength="4" class="w-14 text-center px-2 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" title="圖示 Emoji" />
+            <input id="new-cat-name" type="text" placeholder="輸入新分類名稱（例如：副食品）" class="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" required />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#2A7B76] text-white text-sm font-semibold hover:bg-[#1F5E5A]">新增</button>
+          </form>
+
+          <div id="settings-category-list" class="divide-y divide-[#F2EDE4] max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Tag Management & Household Sync -->
+        <div class="space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-[#E8E2D9] shadow-sm space-y-3">
+            <h2 class="text-base font-bold">自訂標籤管理</h2>
+            <p class="text-xs text-[#6E685F]">每件物品可同時套用多個標籤（如「未拆封」、「二手／朋友轉贈」）。</p>
+            <form id="add-tag-form" class="flex gap-2">
+              <input id="new-tag-name" type="text" placeholder="新增標籤（例如：旅行用、待洗）" class="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" required />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#2A7B76] text-white text-sm font-semibold hover:bg-[#1F5E5A]">新增</button>
+            </form>
+            <div id="settings-tag-list" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-[#E8E2D9] shadow-sm space-y-3">
+            <h2 class="text-base font-bold">家庭共同使用與資料備份</h2>
+            <p class="text-xs text-[#6E685F]">資料會自動儲存在目前裝置瀏覽器中。你可以匯出 JSON 檔案傳送給另一半匯入同步，或作備份用途。</p>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button id="btn-export-json" class="px-3.5 py-2 rounded-xl bg-[#EBF5F4] text-[#2A7B76] hover:bg-[#d8ecea] text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>匯出備份 (JSON)</span>
+              </button>
+              <label class="px-3.5 py-2 rounded-xl border border-[#E8E2D9] hover:bg-[#FAF8F5] text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>匯入資料</span>
+                <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button id="btn-reset-demo" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>還原示範資料</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E8E2D9] safe-bottom">
+    <div class="grid grid-cols-6 h-16">
+      <button data-nav="inventory" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+        <i data-lucide="package" class="w-5 h-5"></i>
+        <span>總庫存</span>
+      </button>
+      <button data-nav="restock" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+        <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+        <span>補貨</span>
+        <span id="mobile-restock-badge" class="hidden absolute top-1.5 right-2.5 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+      </button>
+      <button data-nav="todos" class="mobile-nav-btn relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+        <i data-lucide="check-square" class="w-5 h-5"></i>
+        <span>待辦</span>
+        <span id="mobile-todo-badge" class="hidden absolute top-1.5 right-2.5 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-[#2A7B76] text-white">0</span>
+      </button>
+      <button data-nav="stages" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span>成長</span>
+      </button>
+      <button data-nav="guide" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+        <i data-lucide="list-checks" class="w-5 h-5"></i>
+        <span>整理</span>
+      </button>
+      <button data-nav="settings" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium">
+        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+        <span>設定</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: ITEM DETAIL ==================== -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-[#E8E2D9] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div id="detail-category-badge" class="text-xs font-medium text-[#2A7B76]"></div>
+          <h3 id="detail-title" class="text-lg font-bold truncate"></h3>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="detail-edit-btn" class="px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F2EDE4] border border-[#E8E2D9] text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <span>編輯</span>
+          </button>
+          <button id="detail-close-btn" class="p-2 rounded-xl hover:bg-[#FAF8F5] text-[#6E685F]">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="detail-body" class="p-5 overflow-y-auto space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT ITEM ==================== -->
+  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-[#E8E2D9] flex items-center justify-between">
+        <div>
+          <h3 id="form-modal-title" class="text-lg font-bold">新增育兒物品</h3>
+          <p class="text-xs text-[#6E685F]">可先填基本資料及拍照，其餘日後再補充。</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="toggle-quick-mode-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#E8E2D9] bg-[#FAF8F5] text-[#2A7B76]">
+            切換快速入庫
+          </button>
+          <button type="button" id="form-close-btn" class="p-2 rounded-xl hover:bg-[#FAF8F5] text-[#6E685F]">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <form id="item-form" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="form-item-id" />
+
+        <!-- Photo Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Real Photo -->
+          <div class="bg-[#FAF8F5] rounded-2xl p-3 border border-[#E8E2D9] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">實物照片</span>
+              <button type="button" id="clear-real-photo" class="hidden text-[11px] text-rose-600 hover:underline">移除</button>
+            </div>
+            <div id="real-photo-preview" class="h-32 rounded-xl bg-white border border-dashed border-[#D6CEC2] flex flex-col items-center justify-center text-[#6E685F] overflow-hidden">
+              <i data-lucide="image" class="w-6 h-6 mb-1 opacity-60"></i>
+              <span class="text-[11px]">未上傳實物照片</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="py-1.5 px-2 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE4] text-xs font-medium flex items-center justify-center gap-1 cursor-pointer">
+                <i data-lucide="camera" class="w-3.5 h-3.5 text-[#2A7B76]"></i>
+                <span>拍照</span>
+                <input id="input-real-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="py-1.5 px-2 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE4] text-xs font-medium flex items-center justify-center gap-1 cursor-pointer">
+                <i data-lucide="images" class="w-3.5 h-3.5 text-[#2A7B76]"></i>
+                <span>相簿</span>
+                <input id="input-real-gallery" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Packaging Photo -->
+          <div class="bg-[#FAF8F5] rounded-2xl p-3 border border-[#E8E2D9] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">包裝／條碼照片</span>
+              <button type="button" id="clear-pack-photo" class="hidden text-[11px] text-rose-600 hover:underline">移除</button>
+            </div>
+            <div id="pack-photo-preview" class="h-32 rounded-xl bg-white border border-dashed border-[#D6CEC2] flex flex-col items-center justify-center text-[#6E685F] overflow-hidden">
+              <i data-lucide="package" class="w-6 h-6 mb-1 opacity-60"></i>
+              <span class="text-[11px]">未上傳包裝照片</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="py-1.5 px-2 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE4] text-xs font-medium flex items-center justify-center gap-1 cursor-pointer">
+                <i data-lucide="camera" class="w-3.5 h-3.5 text-[#2A7B76]"></i>
+                <span>拍照</span>
+                <input id="input-pack-camera" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+              <label class="py-1.5 px-2 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE4] text-xs font-medium flex items-center justify-center gap-1 cursor-pointer">
+                <i data-lucide="images" class="w-3.5 h-3.5 text-[#2A7B76]"></i>
+                <span>相簿</span>
+                <input id="input-pack-gallery" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Basic Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">物品名稱 <span class="text-rose-500">*</span></label>
+            <input id="field-name" type="text" required placeholder="例如：無香料嬰兒濕紙巾、PPSU 寬口奶樽" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">品牌</label>
+            <input id="field-brand" type="text" placeholder="例如：示範品牌 A、Pigeon" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">型號／規格</label>
+            <input id="field-spec" type="text" placeholder="例如：80片／包、240ml" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">主分類</label>
+            <select id="field-category" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">存放位置</label>
+            <input id="field-location" type="text" placeholder="例如：客廳白櫃第 2 層、BB 房收納箱" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]" />
+          </div>
+        </div>
+
+        <!-- Stock & Alerts -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#FAF8F5] p-3.5 rounded-2xl border border-[#E8E2D9]">
+          <div>
+            <label class="block text-xs font-semibold mb-1">現有數量</label>
+            <input id="field-stock" type="number" min="0" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">單位</label>
+            <input id="field-unit" type="text" value="件" placeholder="包/盒/支/件" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+          </div>
+          <div class="advanced-field">
+            <label class="block text-xs font-semibold mb-1">補貨警戒線</label>
+            <input id="field-min-stock" type="number" min="0" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+          </div>
+          <div class="advanced-field">
+            <label class="block text-xs font-semibold mb-1">每次購買數量</label>
+            <input id="field-buy-qty" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+          </div>
+        </div>
+
+        <!-- Growth Stage & Expiry -->
+        <div class="advanced-field grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">適用成長階段／尺寸</label>
+            <select id="field-stage" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm">
+              <option value="全年齡通用">全年齡通用</option>
+              <option value="NB">NB 初生</option>
+              <option value="0-3M">0–3M</option>
+              <option value="3-6M">3–6M</option>
+              <option value="6-12M">6–12M</option>
+              <option value="12M+">12M+</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">有效日期（如有）</label>
+            <input id="field-expiry" type="date" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+          </div>
+        </div>
+
+        <!-- Tags -->
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">標籤（可複選）</label>
+          <div id="form-tags-picker" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Purchase Info (Initial Record when adding) -->
+        <div id="initial-purchase-box" class="advanced-field bg-[#EBF5F4]/60 p-3.5 rounded-2xl border border-[#2A7B76]/20 space-y-3">
+          <div class="text-xs font-bold text-[#2A7B76] flex items-center gap-1.5">
+            <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+            <span>購買紀錄（可日後再補填，與現有數量分開保存）</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium mb-1">購買價格 (HK$)</label>
+              <input id="field-price" type="number" min="0" step="0.1" placeholder="例如：45" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium mb-1">購買日期</label>
+              <input id="field-buy-date" type="date" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium mb-1">購買渠道</label>
+              <input id="field-channel" type="text" placeholder="HKTVmall / 門市 / 朋友轉贈" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium mb-1">購買連結 (URL)</label>
+            <input id="field-link" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl bg-white border border-[#E8E2D9] text-sm" />
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="advanced-field">
+          <label class="block text-xs font-semibold mb-1">備註</label>
+          <textarea id="field-notes" rows="2" placeholder="例如：無香料、BB 用完皮膚無紅、朋友送的禮盒..." class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm focus:outline-none focus:border-[#2A7B76]"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-[#E8E2D9]">
+          <button type="button" id="form-delete-btn" class="hidden px-3.5 py-2.5 rounded-xl text-rose-600 hover:bg-rose-50 text-sm font-semibold">刪除物品</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="form-cancel-btn" class="px-4 py-2.5 rounded-xl border border-[#E8E2D9] text-sm font-semibold hover:bg-[#FAF8F5]">取消</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#2A7B76] hover:bg-[#1F5E5A] text-white text-sm font-semibold shadow-sm">儲存物品</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD PURCHASE RECORD / RESTOCK ==================== -->
+  <div id="modal-purchase" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-[#E8E2D9] flex items-center justify-between">
+        <h3 id="purchase-modal-title" class="text-base font-bold">新增購買紀錄</h3>
+        <button id="purchase-close-btn" class="p-1.5 rounded-lg hover:bg-[#FAF8F5] text-[#6E685F]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="purchase-form" class="p-5 space-y-3.5">
+        <input type="hidden" id="purchase-item-id" />
+        <div id="purchase-item-name" class="text-sm font-semibold text-[#2A7B76]"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">購買數量</label>
+            <input id="p-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">單價 / 總價 (HK$)</label>
+            <input id="p-price" type="number" min="0" step="0.1" placeholder="45" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">購買日期</label>
+            <input id="p-date" type="date" required class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">購買渠道</label>
+            <input id="p-channel" type="text" placeholder="HKTVmall / 門市" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">品牌／型號備註（如轉牌子可記錄）</label>
+          <input id="p-brand" type="text" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium text-[#2D2A26] cursor-pointer pt-1">
+          <input id="p-add-stock" type="checkbox" checked class="rounded text-[#2A7B76]" />
+          <span>同時將購買數量加入「現有存貨」</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="purchase-cancel-btn" class="px-4 py-2 rounded-xl border border-[#E8E2D9] text-sm font-semibold">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#2A7B76] text-white text-sm font-semibold hover:bg-[#1F5E5A]">儲存紀錄</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MERGE CATEGORIES ==================== -->
+  <div id="modal-merge" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-[#E8E2D9] flex items-center justify-between">
+        <h3 class="text-base font-bold">合併分類</h3>
+        <button id="merge-close-btn" class="p-1.5 rounded-lg hover:bg-[#FAF8F5] text-[#6E685F]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="merge-form" class="p-5 space-y-4">
+        <p class="text-xs text-[#6E685F]">將來源分類的所有物品轉移到目標分類，並移除來源分類。</p>
+        <div>
+          <label class="block text-xs font-semibold mb-1">來源分類（將被合併及移除）</label>
+          <select id="merge-source" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">目標分類（保留並接收物品）</label>
+          <select id="merge-target" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="merge-cancel-btn" class="px-4 py-2 rounded-xl border border-[#E8E2D9] text-sm font-semibold">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#2A7B76] text-white text-sm font-semibold">確認合併</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RENAME CATEGORY ==================== -->
+  <div id="modal-rename-cat" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-[#E8E2D9] flex items-center justify-between">
+        <h3 class="text-base font-bold">修改分類名稱</h3>
+        <button id="rename-close-btn" class="p-1.5 rounded-lg hover:bg-[#FAF8F5] text-[#6E685F]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="rename-cat-form" class="p-5 space-y-4">
+        <input type="hidden" id="rename-cat-id" />
+        <div class="flex gap-2">
+          <input id="rename-cat-emoji" type="text" maxlength="4" class="w-14 text-center px-2 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+          <input id="rename-cat-name" type="text" required class="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-sm" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="rename-cancel-btn" class="px-4 py-2 rounded-xl border border-[#E8E2D9] text-sm font-semibold">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#2A7B76] text-white text-sm font-semibold">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#2D2A26] text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // ==================== INITIAL DATA & STATE ====================
+    const STORAGE_KEY = 'baby_inventory_manager_v1';
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_feeding', emoji: '🍼', name: '餵食用品', examples: '奶樽、奶嘴、奶粉、奶袋' },
+      { id: 'cat_care', emoji: '🧴', name: '清潔護理', examples: '濕紙巾、沐浴露、潤膚膏' },
+      { id: 'cat_clothes', emoji: '👕', name: '衣物配件', examples: 'NB、0–3M、帽、襪' },
+      { id: 'cat_bedding', emoji: '🛏️', name: '寢具床品', examples: '床單、睡袋、包被' },
+      { id: 'cat_toys', emoji: '🧸', name: '玩具安撫', examples: '固齒器、安撫巾、玩具' },
+      { id: 'cat_bath', emoji: '🛁', name: '沐浴用品', examples: '浴盆、浴巾、水溫計' },
+      { id: 'cat_diapers', emoji: '🚼', name: '尿片用品', examples: '尿片、隔尿墊、尿布袋' },
+      { id: 'cat_travel', emoji: '🚗', name: '外出用品', examples: '嬰兒車、揹帶、車用配件' },
+      { id: 'cat_safety', emoji: '🏠', name: '家居安全', examples: '防撞用品、監視器、圍欄' },
+      { id: 'cat_other', emoji: '📦', name: '其他', examples: '未分類、待整理' }
+    ];
+
+    const DEFAULT_TAGS = [
+      '未拆封', '已使用', '二手／朋友轉贈', '需要補貨', '快將過期', 'NB', '0–3M', '6M+'
+    ];
+
+    const DEFAULT_GUIDE_PHASES = [
+      {
+        id: 'phase1',
+        step: '第一階段',
+        title: '先盤點，不急住分類',
+        desc: '將所有 BB 用品集中，分成「已購買」、「朋友轉贈」、「未拆封」、「已使用」幾堆。先拍照留底。',
+        actionLabel: '開啟快速拍照入庫',
+        actionType: 'quick-add',
+        done: false
+      },
+      {
+        id: 'phase2',
+        step: '第二階段',
+        title: '先記錄物品名稱及照片',
+        desc: '先輸入最基本資料：物品、品牌、數量、存放位置。資料不齊可以之後慢慢補充。',
+        actionLabel: '查看目前庫存',
+        actionType: 'inventory',
+        done: false
+      },
+      {
+        id: 'phase3',
+        step: '第三階段',
+        title: '設定補貨及使用狀態',
+        desc: '對消耗品設定最低存量（補貨警戒線）；對衣物記錄尺寸；對有期限的用品記錄有效日期。',
+        actionLabel: '檢查補貨清單',
+        actionType: 'restock',
+        done: false
+      },
+      {
+        id: 'phase4',
+        step: '第四階段',
+        title: '建立購買紀錄',
+        desc: '慢慢補上價格、購買渠道及產品連結。之後每次購物只需要更新庫存及記錄購買渠道。',
+        actionLabel: '整理成長階段',
+        actionType: 'stages',
+        done: false
+      }
+    ];
+
+    const DEFAULT_TODOS = [
+      { id: 'todo_1', title: '整理朋友轉贈的 0–3M 衣物並拍照入庫', priority: 'high', assignee: '媽媽', dueDate: '2026-12-01', done: false },
+      { id: 'todo_2', title: '確認 NB 紙尿片存貨，準備轉 S 碼', priority: 'high', assignee: '爸爸', dueDate: '2026-12-02', done: false },
+      { id: 'todo_3', title: '檢查 Sudocrem 護臀膏有效期並補買新罐', priority: 'normal', assignee: '共同', dueDate: '2026-12-05', done: false },
+      { id: 'todo_4', title: '清洗消毒已拆封的寬口 PPSU 奶樽', priority: 'low', assignee: '爸爸', dueDate: '', done: true }
+    ];
+
+    const DEFAULT_ITEMS = [
+      {
+        id: 'item_wipes_demo',
+        name: '無香料嬰兒濕紙巾',
+        brand: '示範品牌 A',
+        spec: '80片／包',
+        categoryId: 'cat_care',
+        location: '客廳白櫃第 2 層',
+        stock: 3,
+        unit: '包',
+        minStock: 2,
+        buyQty: 6,
+        stage: '全年齡通用',
+        expiryDate: '2027-08-15',
+        tags: ['已使用'],
+        link: 'https://www.hktvmall.com/',
+        notes: '無香料，擦拭後皮膚乾爽不黏膩',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '媽媽',
+        updatedAt: '2026-11-20',
+        purchaseHistory: [
+          { id: 'ph_1', date: '2026-11-20', qty: 4, price: 45, channel: 'HKTVmall', brand: '示範品牌 A (80片／包)' }
+        ]
+      },
+      {
+        id: 'item_diaper_nb',
+        name: '透氣初生紙尿片',
+        brand: 'Merries 妙而舒',
+        spec: 'NB 碼 90片',
+        categoryId: 'cat_diapers',
+        location: 'BB 房換片台下層',
+        stock: 1,
+        unit: '包',
+        minStock: 2,
+        buyQty: 3,
+        stage: 'NB',
+        expiryDate: '',
+        tags: ['已使用', 'NB'],
+        link: 'https://www.hktvmall.com/',
+        notes: '目前合身，快轉 S 碼前勿囤太多',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '爸爸',
+        updatedAt: '2026-11-25',
+        purchaseHistory: [
+          { id: 'ph_2', date: '2026-11-10', qty: 2, price: 118, channel: '萬寧門市', brand: 'Merries NB 90片' }
+        ]
+      },
+      {
+        id: 'item_bottle_ppsu',
+        name: '寬口 PPSU 奶樽',
+        brand: 'Pigeon 貝親',
+        spec: '240ml (配 M 奶嘴)',
+        categoryId: 'cat_feeding',
+        location: '廚房消毒鍋旁抽屜',
+        stock: 4,
+        unit: '支',
+        minStock: 2,
+        buyQty: 2,
+        stage: '3-6M',
+        expiryDate: '',
+        tags: ['已使用'],
+        link: 'https://www.pigeon.com.hk/',
+        notes: '每 6 個月檢查一次樽身刮痕',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '媽媽',
+        updatedAt: '2026-11-18',
+        purchaseHistory: [
+          { id: 'ph_3', date: '2026-10-05', qty: 4, price: 135, channel: '百貨公司嬰兒部', brand: 'Pigeon 240ml PPSU' }
+        ]
+      },
+      {
+        id: 'item_milk_bag',
+        name: '雙重密封儲奶袋',
+        brand: 'Lansinoh',
+        spec: '180ml・50片／盒',
+        categoryId: 'cat_feeding',
+        location: '廚房吊櫃右格',
+        stock: 0,
+        unit: '盒',
+        minStock: 1,
+        buyQty: 2,
+        stage: '全年齡通用',
+        expiryDate: '',
+        tags: ['需要補貨'],
+        link: 'https://www.amazon.com/',
+        notes: '之前用開呢款最唔易漏奶，存貨已清零但保留紀錄方便再買',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '媽媽',
+        updatedAt: '2026-11-28',
+        purchaseHistory: [
+          { id: 'ph_4', date: '2026-09-12', qty: 2, price: 88, channel: 'Amazon', brand: 'Lansinoh 50片裝' }
+        ]
+      },
+      {
+        id: 'item_bodysuit_03',
+        name: '純棉長袖連身包屁衣',
+        brand: 'Uniqlo',
+        spec: '60cm (0–3M)',
+        categoryId: 'cat_clothes',
+        location: 'BB 房衣櫃第 1 格',
+        stock: 5,
+        unit: '件',
+        minStock: 3,
+        buyQty: 2,
+        stage: '0-3M',
+        expiryDate: '',
+        tags: ['未拆封', '0–3M'],
+        link: 'https://www.uniqlo.com.hk/',
+        notes: '有 2 件未拆封，要趁 BB 未大個快啲著',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '媽媽',
+        updatedAt: '2026-11-22',
+        purchaseHistory: [
+          { id: 'ph_5', date: '2026-11-01', qty: 5, price: 79, channel: 'Uniqlo 門市', brand: 'Uniqlo 網眼連身衣' }
+        ]
+      },
+      {
+        id: 'item_cream_rash',
+        name: '氧化鋅護臀膏',
+        brand: 'Sudocrem',
+        spec: '125g',
+        categoryId: 'cat_care',
+        location: 'BB 房換片台收納籃',
+        stock: 1,
+        unit: '罐',
+        minStock: 1,
+        buyQty: 1,
+        stage: '全年齡通用',
+        expiryDate: '2026-12-20',
+        tags: ['已使用', '快將過期'],
+        link: '',
+        notes: '12月到期，需留意更換新罐',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '爸爸',
+        updatedAt: '2026-11-15',
+        purchaseHistory: [
+          { id: 'ph_6', date: '2025-12-10', qty: 1, price: 68, channel: '屈臣氏', brand: 'Sudocrem 125g' }
+        ]
+      },
+      {
+        id: 'item_carrier',
+        name: '透氣四式嬰兒揹帶',
+        brand: 'Ergobaby',
+        spec: 'Omni Breeze 珍珠灰',
+        categoryId: 'cat_travel',
+        location: '玄關鞋櫃上層收納箱',
+        stock: 1,
+        unit: '套',
+        minStock: 0,
+        buyQty: 1,
+        stage: '0-3M',
+        expiryDate: '',
+        tags: ['二手／朋友轉贈', '已使用'],
+        link: '',
+        notes: '陳太轉贈，已清洗消毒',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '爸爸',
+        updatedAt: '2026-11-05',
+        purchaseHistory: [
+          { id: 'ph_7', date: '2026-11-05', qty: 1, price: 0, channel: '朋友轉贈', brand: 'Ergobaby Omni Breeze' }
+        ]
+      },
+      {
+        id: 'item_teether',
+        name: '長頸鹿天然橡膠固齒器',
+        brand: 'Sophie la girafe',
+        spec: '經典款',
+        categoryId: 'cat_toys',
+        location: '客廳玩具籃',
+        stock: 1,
+        unit: '個',
+        minStock: 0,
+        buyQty: 1,
+        stage: '3-6M',
+        expiryDate: '',
+        tags: ['未拆封'],
+        link: '',
+        notes: '滿月禮物，留待 3 個月後出牙仔用',
+        realPhoto: '',
+        packPhoto: '',
+        updatedBy: '媽媽',
+        updatedAt: '2026-11-12',
+        purchaseHistory: []
+      }
+    ];
+
+    let state = {
+      activeView: 'inventory',
+      activeUser: '媽媽',
+      babyStage: '0-3M',
+      categories: [],
+      tags: [],
+      items: [],
+      todos: [],
+      todoFilter: 'pending',
+      guidePhases: [],
+      filters: {
+        search: '',
+        categoryId: 'all',
+        quick: 'all',
+        sort: 'updated'
+      },
+      formTempPhotos: {
+        realPhoto: '',
+        packPhoto: ''
+      },
+      quickMode: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.categories = parsed.categories?.length ? parsed.categories : structuredClone(DEFAULT_CATEGORIES);
+          state.tags = parsed.tags?.length ? parsed.tags : structuredClone(DEFAULT_TAGS);
+          state.items = Array.isArray(parsed.items) ? parsed.items : structuredClone(DEFAULT_ITEMS);
+          state.todos = Array.isArray(parsed.todos) ? parsed.todos : structuredClone(DEFAULT_TODOS);
+          state.guidePhases = parsed.guidePhases?.length ? parsed.guidePhases : structuredClone(DEFAULT_GUIDE_PHASES);
+          state.activeUser = parsed.activeUser || '媽媽';
+          state.babyStage = parsed.babyStage || '0-3M';
+          return;
+        }
+      } catch (e) {
+        console.warn('localStorage unavailable, using in-memory state');
+      }
+      state.categories = structuredClone(DEFAULT_CATEGORIES);
+      state.tags = structuredClone(DEFAULT_TAGS);
+      state.items = structuredClone(DEFAULT_ITEMS);
+      state.todos = structuredClone(DEFAULT_TODOS);
+      state.guidePhases = structuredClone(DEFAULT_GUIDE_PHASES);
+    }
+
+    function saveState() {
+      try {
+        const payload = {
+          activeUser: state.activeUser,
+          babyStage: state.babyStage,
+          categories: state.categories,
+          tags: state.tags,
+          items: state.items,
+          todos: state.todos,
+          guidePhases: state.guidePhases
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Could not persist to localStorage:', e);
+      }
+    }
+
+    // ==================== HELPERS ====================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCategory(catId) {
+      return state.categories.find(c => c.id === catId) || { id: 'cat_other', emoji: '📦', name: '其他' };
+    }
+
+    function isItemLowStock(item) {
+      return (item.minStock > 0 && item.stock <= item.minStock) || item.tags.includes('需要補貨');
+    }
+
+    function isItemExpiringSoon(item) {
+      if (item.tags.includes('快將過期')) return true;
+      if (!item.expiryDate) return false;
+      const now = new Date('2026-11-30');
+      const exp = new Date(item.expiryDate);
+      const diffDays = (exp - now) / (1000 * 60 * 60 * 24);
+      return diffDays <= 45;
+    }
+
+    function getLastPurchase(item) {
+      if (!item.purchaseHistory || !item.purchaseHistory.length) return null;
+      return [...item.purchaseHistory].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function compressImageFile(file, maxDim = 720) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchView(viewName) {
+      state.activeView = viewName;
+      ['inventory', 'restock', 'todos', 'stages', 'guide', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = active
+          ? 'nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-[#2A7B76] shadow-xs'
+          : 'nav-btn whitespace-nowrap px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition flex items-center gap-1.5 text-[#6E685F] hover:text-[#2D2A26]';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === viewName;
+        btn.classList.toggle('text-[#2A7B76]', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-[#6E685F]', !active);
+      });
+
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderHeaderBadges() {
+      const restockCount = state.items.filter(isItemLowStock).length;
+      const dBadge = document.getElementById('desktop-restock-badge');
+      const mBadge = document.getElementById('mobile-restock-badge');
+      [dBadge, mBadge].forEach(el => {
+        if (restockCount > 0) {
+          el.textContent = restockCount;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      const pendingTodos = state.todos.filter(t => !t.done).length;
+      [document.getElementById('desktop-todo-badge'), document.getElementById('mobile-todo-badge')].forEach(el => {
+        if (pendingTodos > 0) {
+          el.textContent = pendingTodos;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('active-user-avatar').textContent = state.activeUser === '爸爸' ? '爸' : '媽';
+      document.getElementById('active-user-name').textContent = state.activeUser;
+    }
+
+    function renderInventoryView() {
+      const total = state.items.length;
+      const restockCount = state.items.filter(isItemLowStock).length;
+      const expiringCount = state.items.filter(isItemExpiringSoon).length;
+      const zeroCount = state.items.filter(i => i.stock === 0).length;
+
+      document.getElementById('kpi-total-items').textContent = total;
+      document.getElementById('kpi-restock-count').textContent = restockCount;
+      document.getElementById('kpi-expiring-count').textContent = expiringCount;
+      document.getElementById('kpi-zero-count').textContent = zeroCount;
+
+      // Category pills
+      const catPillsEl = document.getElementById('category-pills');
+      const allBtnClass = state.filters.categoryId === 'all'
+        ? 'bg-[#2A7B76] text-white border-[#2A7B76]'
+        : 'bg-[#FAF8F5] text-[#2D2A26] border-[#E8E2D9] hover:bg-[#F2EDE4]';
+
+      let catHtml = `<button data-cat="all" class="cat-pill shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition ${allBtnClass}">全部 (${total})</button>`;
+      state.categories.forEach(cat => {
+        const count = state.items.filter(i => i.categoryId === cat.id).length;
+        const active = state.filters.categoryId === cat.id;
+        const cls = active
+          ? 'bg-[#2A7B76] text-white border-[#2A7B76]'
+          : 'bg-[#FAF8F5] text-[#2D2A26] border-[#E8E2D9] hover:bg-[#F2EDE4]';
+        catHtml += `<button data-cat="${cat.id}" class="cat-pill shrink-0 px-3 py-1.5 rounded-full border text-xs font-medium transition ${cls}">${cat.emoji} ${escapeHtml(cat.name)} (${count})</button>`;
+      });
+      catPillsEl.innerHTML = catHtml;
+
+      // Quick filter pills
+      const quickOptions = [
+        { id: 'all', label: '全部狀態' },
+        { id: 'restock', label: '⚠️ 需要補貨' },
+        { id: 'expiring', label: '⏰ 快將過期' },
+        { id: 'zero', label: '📭 零存貨紀錄' },
+        { id: 'unopened', label: '📦 未拆封' },
+        { id: 'secondhand', label: '🤝 二手／轉贈' }
+      ];
+      document.getElementById('quick-filter-pills').innerHTML = quickOptions.map(q => {
+        const active = state.filters.quick === q.id;
+        const cls = active
+          ? 'bg-[#2D2A26] text-white border-[#2D2A26]'
+          : 'bg-white text-[#6E685F] border-[#E8E2D9] hover:bg-[#FAF8F5]';
+        return `<button data-quick="${q.id}" class="quick-pill px-2.5 py-1 rounded-lg border text-xs font-medium transition ${cls}">${q.label}</button>`;
+      }).join('');
+
+      // Filter & Sort items
+      const q = state.filters.search.trim().toLowerCase();
+      let filtered = state.items.filter(item => {
+        if (state.filters.categoryId !== 'all' && item.categoryId !== state.filters.categoryId) return false;
+        if (state.filters.quick === 'restock' && !isItemLowStock(item)) return false;
+        if (state.filters.quick === 'expiring' && !isItemExpiringSoon(item)) return false;
+        if (state.filters.quick === 'zero' && item.stock !== 0) return false;
+        if (state.filters.quick === 'unopened' && !item.tags.includes('未拆封')) return false;
+        if (state.filters.quick === 'secondhand' && !item.tags.includes('二手／朋友轉贈')) return false;
+        if (q) {
+          const hay = [item.name, item.brand, item.spec, item.location, item.notes, ...item.tags].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (state.filters.sort === 'stock-asc') {
+        filtered.sort((a, b) => a.stock - b.stock);
+      } else if (state.filters.sort === 'location') {
+        filtered.sort((a, b) => (a.location || 'zzz').localeCompare(b.location || 'zzz', 'zh-Hant'));
+      } else if (state.filters.sort === 'name') {
+        filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+      } else {
+        filtered.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      }
+
+      const grid = document.getElementById('inventory-grid');
+      const emptyEl = document.getElementById('inventory-empty');
+
+      if (!filtered.length) {
+        grid.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        grid.innerHTML = filtered.map(item => {
+          const cat = getCategory(item.categoryId);
+          const low = isItemLowStock(item);
+          const expSoon = isItemExpiringSoon(item);
+          const lastP = getLastPurchase(item);
+          const thumb = item.realPhoto || item.packPhoto;
+
+          return `
+            <div class="bg-white rounded-2xl border ${low ? 'border-amber-300' : 'border-[#E8E2D9]'} shadow-sm hover:shadow-md transition flex flex-col overflow-hidden">
+              <div data-open-detail="${item.id}" class="cursor-pointer p-4 flex gap-3.5 items-start flex-1">
+                <div class="w-20 h-20 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] shrink-0 overflow-hidden flex items-center justify-center">
+                  ${thumb
+                    ? `<img src="${thumb}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />`
+                    : `<span class="text-3xl">${cat.emoji}</span>`
+                  }
+                </div>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-bold text-sm text-[#2D2A26] leading-snug line-clamp-2">${escapeHtml(item.name)}</h3>
+                  </div>
+                  <div class="text-xs text-[#6E685F] truncate">
+                    ${item.brand ? `<span class="font-medium text-[#2D2A26]">${escapeHtml(item.brand)}</span>` : '未填品牌'}
+                    ${item.spec ? `・${escapeHtml(item.spec)}` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                    <span class="px-2 py-0.5 rounded-md bg-[#FAF8F5] border border-[#E8E2D9] text-[11px] text-[#6E685F]">
+                      📍 ${escapeHtml(item.location || '未設位置')}
+                    </span>
+                    ${item.stage && item.stage !== '全年齡通用'
+                      ? `<span class="px-2 py-0.5 rounded-md bg-[#EBF5F4] text-[#2A7B76] text-[11px] font-semibold">${escapeHtml(item.stage)}</span>`
+                      : ''
+                    }
+                  </div>
+                  <div class="flex flex-wrap gap-1 pt-0.5">
+                    ${low ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-semibold">⚠️ 需補貨</span>` : ''}
+                    ${expSoon ? `<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[11px] font-semibold">⏰ 快將過期</span>` : ''}
+                    ${item.tags.slice(0, 2).map(t => `<span class="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px]">${escapeHtml(t)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Footer: Stock Controls & Last Price -->
+              <div class="px-4 py-2.5 bg-[#FAF8F5] border-t border-[#F2EDE4] flex items-center justify-between gap-2">
+                <div class="text-[11px] text-[#6E685F] truncate">
+                  ${lastP
+                    ? `上次 ${lastP.price > 0 ? `HK$${lastP.price}` : '轉贈'}・${escapeHtml(lastP.channel || '')}`
+                    : '尚無購買紀錄'
+                  }
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-stock-dec="${item.id}" class="w-7 h-7 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE4] flex items-center justify-center font-bold text-sm" title="減少數量">-</button>
+                  <span class="min-w-[3.2rem] text-center text-xs font-bold ${item.stock === 0 ? 'text-rose-600' : low ? 'text-amber-700' : 'text-[#2D2A26]'}">
+                    ${item.stock} ${escapeHtml(item.unit)}
+                  </span>
+                  <button data-stock-inc="${item.id}" class="w-7 h-7 rounded-lg bg-white border border-[#E8E2D9] hover:bg-[#F2EDE4] flex items-center justify-center font-bold text-sm" title="增加數量">+</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderRestockView() {
+      const restockItems = state.items.filter(isItemLowStock);
+      const listEl = document.getElementById('restock-list');
+      const emptyEl = document.getElementById('restock-empty');
+      let totalBudget = 0;
+
+      if (!restockItems.length) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        document.getElementById('restock-total-budget').textContent = 'HK$0';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = restockItems.map(item => {
+        const cat = getCategory(item.categoryId);
+        const lastP = getLastPurchase(item);
+        const estPrice = lastP && lastP.price > 0 ? lastP.price * (item.buyQty || 1) : 0;
+        totalBudget += estPrice;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div data-open-detail="${item.id}" class="cursor-pointer flex items-start gap-3.5 min-w-0 flex-1">
+              <div class="w-14 h-14 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] flex items-center justify-center shrink-0 overflow-hidden">
+                ${(item.realPhoto || item.packPhoto)
+                  ? `<img src="${item.realPhoto || item.packPhoto}" class="w-full h-full object-cover" />`
+                  : `<span class="text-2xl">${cat.emoji}</span>`
+                }
+              </div>
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-sm text-[#2D2A26]">${escapeHtml(item.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                    現有 ${item.stock} ${escapeHtml(item.unit)}（警戒線 ${item.minStock}）
+                  </span>
+                </div>
+                <div class="text-xs text-[#6E685F]">
+                  過往品牌：<span class="font-semibold text-[#2D2A26]">${escapeHtml(item.brand || '未記錄')}</span> ${item.spec ? `・${escapeHtml(item.spec)}` : ''}
+                </div>
+                <div class="text-xs text-[#6E685F] flex flex-wrap gap-x-3 gap-y-1">
+                  <span>建議補貨：<strong>${item.buyQty || 1} ${escapeHtml(item.unit)}</strong></span>
+                  ${lastP ? `<span>上次：HK$${lastP.price}（${escapeHtml(lastP.channel || '未填渠道')}・${lastP.date}）</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl border border-[#E8E2D9] hover:bg-[#FAF8F5] text-xs font-semibold flex items-center gap-1"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>購買連結</span></a>` : ''}
+              <button data-restock-now="${item.id}" class="px-3.5 py-2 rounded-xl bg-[#2A7B76] hover:bg-[#1F5E5A] text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>已補貨 (+${item.buyQty || 1})</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('restock-total-budget').textContent = `HK$${totalBudget.toLocaleString()}`;
+    }
+
+    function renderStagesView() {
+      const stageOrder = ['NB', '0-3M', '3-6M', '6-12M', '12M+', '全年齡通用'];
+      const stageLabels = {
+        'NB': 'NB 初生（0–1 個月）',
+        '0-3M': '0–3M（1–3 個月）',
+        '3-6M': '3–6M（3–6 個月）',
+        '6-12M': '6–12M（6–12 個月）',
+        '12M+': '12M+（1 歲以上）',
+        '全年齡通用': '全年齡通用消耗品與設備'
+      };
+      const currentIdx = stageOrder.indexOf(state.babyStage);
+      document.getElementById('baby-stage-select').value = state.babyStage;
+
+      const container = document.getElementById('stages-container');
+      container.innerHTML = stageOrder.map((st, idx) => {
+        const items = state.items.filter(i => (i.stage || '全年齡通用') === st);
+        let badge = '';
+        if (st === state.babyStage) {
+          badge = '<span class="px-2.5 py-0.5 rounded-full bg-[#2A7B76] text-white text-[11px] font-bold">目前階段</span>';
+        } else if (st !== '全年齡通用' && idx < currentIdx) {
+          badge = '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">可能已過階段（可檢查是否轉贈／收納）</span>';
+        } else if (st !== '全年齡通用' && idx === currentIdx + 1) {
+          badge = '<span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-semibold">下一個即將使用階段</span>';
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border ${st === state.babyStage ? 'border-[#2A7B76]' : 'border-[#E8E2D9]'} shadow-sm space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-sm md:text-base">${stageLabels[st]}</h3>
+                ${badge}
+              </div>
+              <span class="text-xs text-[#6E685F]">${items.length} 項物品</span>
+            </div>
+            ${items.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${items.map(item => {
+                  const cat = getCategory(item.categoryId);
+                  const unopened = item.tags.includes('未拆封');
+                  return `
+                    <div data-open-detail="${item.id}" class="cursor-pointer p-3 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] hover:border-[#2A7B76] flex items-center gap-3 transition">
+                      <span class="text-xl">${cat.emoji}</span>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold truncate">${escapeHtml(item.name)}</div>
+                        <div class="text-[11px] text-[#6E685F] truncate">${escapeHtml(item.brand || '')}・存貨 ${item.stock} ${escapeHtml(item.unit)}</div>
+                      </div>
+                      ${unopened ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold shrink-0">未拆封</span>' : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p class="text-xs text-[#6E685F]">此階段暫時未有記錄物品。</p>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGuideView() {
+      const doneCount = state.guidePhases.filter(p => p.done).length;
+      document.getElementById('guide-progress-text').textContent = `${doneCount} / ${state.guidePhases.length}`;
+      document.getElementById('guide-progress-bar').style.width = `${(doneCount / state.guidePhases.length) * 100}%`;
+
+      document.getElementById('guide-phases').innerHTML = state.guidePhases.map(phase => `
+        <div class="bg-white rounded-2xl p-5 border ${phase.done ? 'border-[#2A7B76]/50 bg-[#EBF5F4]/20' : 'border-[#E8E2D9]'} shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${phase.done ? 'bg-[#2A7B76] text-white' : 'bg-[#FAF8F5] text-[#2A7B76] border border-[#E8E2D9]'}">${phase.step}</span>
+              <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none">
+                <input type="checkbox" data-toggle-phase="${phase.id}" ${phase.done ? 'checked' : ''} class="w-4 h-4 rounded text-[#2A7B76]" />
+                <span>${phase.done ? '已完成' : '標記完成'}</span>
+              </label>
+            </div>
+            <h3 class="text-base font-bold">${phase.title}</h3>
+            <p class="text-sm text-[#6E685F] leading-relaxed">${phase.desc}</p>
+          </div>
+          <div>
+            <button data-guide-action="${phase.actionType}" class="px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#EBF5F4] text-[#2A7B76] border border-[#E8E2D9] text-xs font-semibold inline-flex items-center gap-1.5 transition">
+              <span>${phase.actionLabel}</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSettingsView() {
+      const catList = document.getElementById('settings-category-list');
+      catList.innerHTML = state.categories.map(cat => {
+        const count = state.items.filter(i => i.categoryId === cat.id).length;
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold flex items-center gap-1.5">
+                <span>${cat.emoji}</span>
+                <span>${escapeHtml(cat.name)}</span>
+                <span class="text-xs font-normal text-[#6E685F]">(${count} 件)</span>
+              </div>
+              ${cat.examples ? `<div class="text-[11px] text-[#6E685F] truncate">${escapeHtml(cat.examples)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-rename-cat="${cat.id}" class="p-1.5 rounded-lg hover:bg-[#FAF8F5] text-[#6E685F]" title="改名">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              ${state.categories.length > 1 ? `
+                <button data-delete-cat="${cat.id}" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600" title="刪除分類">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('settings-tag-list').innerHTML = state.tags.map(tag => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#E8E2D9] text-xs font-medium">
+          <span>${escapeHtml(tag)}</span>
+          <button data-delete-tag="${escapeHtml(tag)}" class="text-[#6E685F] hover:text-rose-600">
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </span>
+      `).join('');
+    }
+
+    function renderTodosView() {
+      const filters = [
+        { id: 'pending', label: `未完成 (${state.todos.filter(t => !t.done).length})` },
+        { id: 'all', label: `全部 (${state.todos.length})` },
+        { id: 'mine', label: `指派給「${state.activeUser}」` },
+        { id: 'done', label: `已完成 (${state.todos.filter(t => t.done).length})` }
+      ];
+      document.getElementById('todo-filter-pills').innerHTML = filters.map(f => {
+        const active = state.todoFilter === f.id;
+        const cls = active
+          ? 'bg-[#2D2A26] text-white border-[#2D2A26]'
+          : 'bg-[#FAF8F5] text-[#6E685F] border-[#E8E2D9] hover:bg-[#F2EDE4]';
+        return `<button data-todo-filter="${f.id}" class="px-3 py-1 rounded-lg border text-xs font-medium transition ${cls}">${escapeHtml(f.label)}</button>`;
+      }).join('');
+
+      let list = [...state.todos];
+      if (state.todoFilter === 'pending') list = list.filter(t => !t.done);
+      if (state.todoFilter === 'done') list = list.filter(t => t.done);
+      if (state.todoFilter === 'mine') list = list.filter(t => t.assignee === state.activeUser || t.assignee === '共同');
+
+      const priorityRank = { high: 0, normal: 1, low: 2 };
+      list.sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return (priorityRank[a.priority] ?? 1) - (priorityRank[b.priority] ?? 1);
+      });
+
+      const listEl = document.getElementById('todo-list');
+      const emptyEl = document.getElementById('todo-empty');
+
+      if (!list.length) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      const prioBadge = {
+        high: '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[11px] font-semibold">優先處理</span>',
+        normal: '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-semibold">一般提醒</span>',
+        low: '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[11px] font-semibold">有空再做</span>'
+      };
+
+      listEl.innerHTML = list.map(t => `
+        <div class="bg-white rounded-2xl p-3.5 border ${t.done ? 'border-[#E8E2D9] opacity-65' : 'border-[#E8E2D9]'} shadow-xs flex items-center justify-between gap-3">
+          <label class="flex items-start gap-3 flex-1 min-w-0 cursor-pointer">
+            <input type="checkbox" data-toggle-todo="${t.id}" ${t.done ? 'checked' : ''} class="mt-1 w-4 h-4 rounded text-[#2A7B76] shrink-0" />
+            <div class="min-w-0 space-y-1">
+              <div class="text-sm font-semibold ${t.done ? 'line-through text-[#6E685F]' : 'text-[#2D2A26]'}">${escapeHtml(t.title)}</div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[#6E685F]">
+                ${prioBadge[t.priority] || prioBadge.normal}
+                <span class="px-2 py-0.5 rounded-md bg-[#FAF8F5] border border-[#E8E2D9]">👤 ${escapeHtml(t.assignee || '共同')}</span>
+                ${t.dueDate ? `<span class="px-2 py-0.5 rounded-md bg-[#FAF8F5] border border-[#E8E2D9]">📅 ${escapeHtml(t.dueDate)}</span>` : ''}
+              </div>
+            </div>
+          </label>
+          <button data-delete-todo="${t.id}" class="p-1.5 rounded-lg hover:bg-rose-50 text-[#6E685F] hover:text-rose-600 shrink-0" title="刪除待辦">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderHeaderBadges();
+      if (state.activeView === 'inventory') renderInventoryView();
+      if (state.activeView === 'restock') renderRestockView();
+      if (state.activeView === 'todos') renderTodosView();
+      if (state.activeView === 'stages') renderStagesView();
+      if (state.activeView === 'guide') renderGuideView();
+      if (state.activeView === 'settings') renderSettingsView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== MODALS: DETAIL ====================
+    let currentDetailId = null;
+
+    function openDetailModal(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      currentDetailId = itemId;
+      const cat = getCategory(item.categoryId);
+      const low = isItemLowStock(item);
+
+      document.getElementById('detail-category-badge').textContent = `${cat.emoji} ${cat.name}・最後由 ${item.updatedBy || '爸爸/媽媽'} 更新 (${item.updatedAt || ''})`;
+      document.getElementById('detail-title').textContent = item.name;
+
+      const history = [...(item.purchaseHistory || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      document.getElementById('detail-body').innerHTML = `
+        <!-- Photos -->
+        ${(item.realPhoto || item.packPhoto) ? `
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-[#FAF8F5] border border-[#E8E2D9] overflow-hidden">
+              <div class="px-3 py-1.5 text-[11px] font-semibold text-[#6E685F] border-b border-[#E8E2D9]">實物照片</div>
+              ${item.realPhoto ? `<img src="${item.realPhoto}" class="w-full h-40 object-cover" />` : `<div class="h-40 flex items-center justify-center text-xs text-[#6E685F]">未上傳</div>`}
+            </div>
+            <div class="rounded-2xl bg-[#FAF8F5] border border-[#E8E2D9] overflow-hidden">
+              <div class="px-3 py-1.5 text-[11px] font-semibold text-[#6E685F] border-b border-[#E8E2D9]">包裝照片</div>
+              ${item.packPhoto ? `<img src="${item.packPhoto}" class="w-full h-40 object-cover" />` : `<div class="h-40 flex items-center justify-center text-xs text-[#6E685F]">未上傳</div>`}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Key Info Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#FAF8F5] p-4 rounded-2xl border border-[#E8E2D9] text-sm">
+          <div>
+            <div class="text-[11px] text-[#6E685F]">品牌</div>
+            <div class="font-semibold">${escapeHtml(item.brand || '—')}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-[#6E685F]">型號／規格</div>
+            <div class="font-semibold">${escapeHtml(item.spec || '—')}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-[#6E685F]">存放位置</div>
+            <div class="font-semibold">📍 ${escapeHtml(item.location || '未設定')}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-[#6E685F]">現有數量</div>
+            <div class="font-bold ${low ? 'text-amber-600' : 'text-[#2A7B76]'}">${item.stock} ${escapeHtml(item.unit)} ${low ? '（需補貨）' : ''}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-[#6E685F]">補貨警戒線 / 每次買</div>
+            <div class="font-semibold">${item.minStock} / ${item.buyQty || 1} ${escapeHtml(item.unit)}</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-[#6E685F]">成長階段 / 效期</div>
+            <div class="font-semibold">${escapeHtml(item.stage || '全年齡')} ${item.expiryDate ? `・${item.expiryDate}` : ''}</div>
+          </div>
+        </div>
+
+        <!-- Tags & Link & Notes -->
+        <div class="space-y-2.5">
+          ${item.tags.length ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${item.tags.map(t => `<span class="px-2.5 py-1 rounded-full bg-[#EBF5F4] text-[#2A7B76] text-xs font-medium">${escapeHtml(t)}</span>`).join('')}
+            </div>
+          ` : ''}
+          ${item.notes ? `<div class="text-sm bg-[#FAF8F5] p-3 rounded-xl border border-[#E8E2D9]"><span class="font-semibold">備註：</span>${escapeHtml(item.notes)}</div>` : ''}
+          ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2A7B76] hover:underline"><i data-lucide="external-link" class="w-4 h-4"></i><span>開啟購買連結</span></a>` : ''}
+        </div>
+
+        <!-- Purchase History -->
+        <div class="border-t border-[#E8E2D9] pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-sm font-bold">品牌與購買紀錄</h4>
+              <p class="text-[11px] text-[#6E685F]">即使存貨歸零，仍會保留買過的款式與價格以便日後補貨比較。</p>
+            </div>
+            <button data-open-purchase="${item.id}" class="px-3 py-1.5 rounded-xl bg-[#2A7B76] text-white text-xs font-semibold hover:bg-[#1F5E5A] flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>新增購買紀錄</span>
+            </button>
+          </div>
+          ${history.length ? `
+            <div class="space-y-2">
+              ${history.map(h => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#E8E2D9] text-xs">
+                  <div>
+                    <div class="font-semibold text-[#2D2A26]">${escapeHtml(h.brand || item.brand || item.name)}</div>
+                    <div class="text-[#6E685F] mt-0.5">${h.date}・${escapeHtml(h.channel || '未填渠道')}・買入 ${h.qty} ${escapeHtml(item.unit)}</div>
+                  </div>
+                  <div class="font-bold text-sm text-[#2A7B76]">${h.price > 0 ? `HK$${h.price}` : '轉贈'}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="text-xs text-[#6E685F] bg-[#FAF8F5] p-3 rounded-xl">暫未有購買紀錄。</div>`}
+        </div>
+      `;
+
+      document.getElementById('modal-detail').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('modal-detail').classList.add('hidden');
+      currentDetailId = null;
+    }
+
+    // ==================== MODALS: ADD / EDIT ITEM ====================
+    function renderPhotoPreview(previewEl, clearBtn, dataUrl, placeholderIcon, placeholderText) {
+      if (dataUrl) {
+        previewEl.innerHTML = `<img src="${dataUrl}" class="w-full h-full object-cover" />`;
+        clearBtn.classList.remove('hidden');
+      } else {
+        previewEl.innerHTML = `<i data-lucide="${placeholderIcon}" class="w-6 h-6 mb-1 opacity-60"></i><span class="text-[11px]">${placeholderText}</span>`;
+        clearBtn.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function applyQuickModeUI() {
+      const btn = document.getElementById('toggle-quick-mode-btn');
+      btn.textContent = state.quickMode ? '顯示完整欄位' : '切換快速入庫';
+      document.querySelectorAll('.advanced-field').forEach(el => {
+        el.classList.toggle('hidden', state.quickMode);
+      });
+    }
+
+    function openItemFormModal(itemId = null, quickMode = false) {
+      const item = itemId ? state.items.find(i => i.id === itemId) : null;
+      state.quickMode = quickMode;
+      applyQuickModeUI();
+
+      // Populate category dropdown
+      document.getElementById('field-category').innerHTML = state.categories.map(c =>
+        `<option value="${c.id}">${c.emoji} ${escapeHtml(c.name)}</option>`
+      ).join('');
+
+      // Populate tags picker
+      const selectedTags = item ? item.tags : [];
+      document.getElementById('form-tags-picker').innerHTML = state.tags.map(tag => {
+        const checked = selectedTags.includes(tag);
+        return `
+          <label class="cursor-pointer">
+            <input type="checkbox" name="form-tag" value="${escapeHtml(tag)}" ${checked ? 'checked' : ''} class="peer hidden" />
+            <span class="inline-block px-2.5 py-1 rounded-full border text-xs font-medium transition peer-checked:bg-[#2A7B76] peer-checked:text-white peer-checked:border-[#2A7B76] bg-[#FAF8F5] text-[#6E685F] border-[#E8E2D9]">
+              ${escapeHtml(tag)}
+            </span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('form-item-id').value = item ? item.id : '';
+      document.getElementById('form-modal-title').textContent = item ? '編輯物品資料' : (quickMode ? '快速拍照入庫' : '新增育兒物品');
+      document.getElementById('form-delete-btn').classList.toggle('hidden', !item);
+      document.getElementById('initial-purchase-box').classList.toggle('hidden', !!item || quickMode);
+
+      document.getElementById('field-name').value = item ? item.name : '';
+      document.getElementById('field-brand').value = item ? item.brand : '';
+      document.getElementById('field-spec').value = item ? item.spec : '';
+      document.getElementById('field-category').value = item ? item.categoryId : state.categories[0].id;
+      document.getElementById('field-location').value = item ? item.location : '';
+      document.getElementById('field-stock').value = item ? item.stock : 1;
+      document.getElementById('field-unit').value = item ? item.unit : '件';
+      document.getElementById('field-min-stock').value = item ? item.minStock : 1;
+      document.getElementById('field-buy-qty').value = item ? (item.buyQty || 1) : 1;
+      document.getElementById('field-stage').value = item ? (item.stage || '全年齡通用') : '全年齡通用';
+      document.getElementById('field-expiry').value = item ? (item.expiryDate || '') : '';
+      document.getElementById('field-link').value = item ? (item.link || '') : '';
+      document.getElementById('field-notes').value = item ? (item.notes || '') : '';
+
+      document.getElementById('field-price').value = '';
+      document.getElementById('field-buy-date').value = '2026-11-30';
+      document.getElementById('field-channel').value = '';
+
+      state.formTempPhotos.realPhoto = item ? (item.realPhoto || '') : '';
+      state.formTempPhotos.packPhoto = item ? (item.packPhoto || '') : '';
+      renderPhotoPreview(document.getElementById('real-photo-preview'), document.getElementById('clear-real-photo'), state.formTempPhotos.realPhoto, 'image', '未上傳實物照片');
+      renderPhotoPreview(document.getElementById('pack-photo-preview'), document.getElementById('clear-pack-photo'), state.formTempPhotos.packPhoto, 'package', '未上傳包裝照片');
+
+      document.getElementById('modal-form').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeItemFormModal() {
+      document.getElementById('modal-form').classList.add('hidden');
+    }
+
+    // ==================== MODALS: PURCHASE / RESTOCK ====================
+    function openPurchaseModal(itemId, isRestockShortcut = false) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      const lastP = getLastPurchase(item);
+
+      document.getElementById('purchase-modal-title').textContent = isRestockShortcut ? '確認補貨並記錄' : '新增購買紀錄';
+      document.getElementById('purchase-item-id').value = item.id;
+      document.getElementById('purchase-item-name').textContent = `${item.name}（目前存貨：${item.stock} ${item.unit}）`;
+      document.getElementById('p-qty').value = item.buyQty || 1;
+      document.getElementById('p-price').value = lastP ? lastP.price : '';
+      document.getElementById('p-date').value = '2026-11-30';
+      document.getElementById('p-channel').value = lastP ? lastP.channel : '';
+      document.getElementById('p-brand').value = `${item.brand || ''} ${item.spec || ''}`.trim();
+      document.getElementById('p-add-stock').checked = true;
+
+      document.getElementById('modal-purchase').classList.remove('hidden');
+    }
+
+    function closePurchaseModal() {
+      document.getElementById('modal-purchase').classList.add('hidden');
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function setupEvents() {
+      // Navigation
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.nav));
+      });
+
+      // User switcher
+      document.getElementById('user-switch-btn').addEventListener('click', () => {
+        state.activeUser = state.activeUser === '媽媽' ? '爸爸' : '媽媽';
+        saveState();
+        renderHeaderBadges();
+        showToast(`已切換使用成員：${state.activeUser}`);
+      });
+
+      // KPI shortcuts
+      document.getElementById('kpi-restock-card').addEventListener('click', () => {
+        state.filters.quick = 'restock';
+        renderInventoryView();
+      });
+      document.getElementById('kpi-expiring-card').addEventListener('click', () => {
+        state.filters.quick = 'expiring';
+        renderInventoryView();
+      });
+      document.getElementById('kpi-zero-card').addEventListener('click', () => {
+        state.filters.quick = 'zero';
+        renderInventoryView();
+      });
+
+      // Search & Sort
+      const searchInput = document.getElementById('search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+      searchInput.addEventListener('input', (e) => {
+        state.filters.search = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !e.target.value);
+        renderInventoryView();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        state.filters.search = '';
+        clearSearchBtn.classList.add('hidden');
+        renderInventoryView();
+      });
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.filters.sort = e.target.value;
+        renderInventoryView();
+      });
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        state.filters = { search: '', categoryId: 'all', quick: 'all', sort: 'updated' };
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderInventoryView();
+      });
+
+      // Add & Quick Capture buttons
+      document.getElementById('btn-open-add').addEventListener('click', () => openItemFormModal(null, false));
+      document.getElementById('btn-quick-capture').addEventListener('click', () => openItemFormModal(null, true));
+      document.getElementById('toggle-quick-mode-btn').addEventListener('click', () => {
+        state.quickMode = !state.quickMode;
+        applyQuickModeUI();
+      });
+
+      // Delegated clicks on Inventory, Restock, Stages, Guide, Settings
+      document.addEventListener('click', (e) => {
+        const catBtn = e.target.closest('.cat-pill');
+        if (catBtn) {
+          state.filters.categoryId = catBtn.dataset.cat;
+          renderInventoryView();
+          return;
+        }
+        const quickBtn = e.target.closest('.quick-pill');
+        if (quickBtn) {
+          state.filters.quick = quickBtn.dataset.quick;
+          renderInventoryView();
+          return;
+        }
+        const decBtn = e.target.closest('[data-stock-dec]');
+        if (decBtn) {
+          const item = state.items.find(i => i.id === decBtn.dataset.stockDec);
+          if (item && item.stock > 0) {
+            item.stock -= 1;
+            item.updatedBy = state.activeUser;
+            item.updatedAt = '2026-11-30';
+            saveState();
+            renderAll();
+          }
+          return;
+        }
+        const incBtn = e.target.closest('[data-stock-inc]');
+        if (incBtn) {
+          const item = state.items.find(i => i.id === incBtn.dataset.stockInc);
+          if (item) {
+            item.stock += 1;
+            item.updatedBy = state.activeUser;
+            item.updatedAt = '2026-11-30';
+            saveState();
+            renderAll();
+          }
+          return;
+        }
+        const detailBtn = e.target.closest('[data-open-detail]');
+        if (detailBtn) {
+          openDetailModal(detailBtn.dataset.openDetail);
+          return;
+        }
+        const restockBtn = e.target.closest('[data-restock-now]');
+        if (restockBtn) {
+          openPurchaseModal(restockBtn.dataset.restockNow, true);
+          return;
+        }
+        const openPurchaseBtn = e.target.closest('[data-open-purchase]');
+        if (openPurchaseBtn) {
+          openPurchaseModal(openPurchaseBtn.dataset.openPurchase, false);
+          return;
+        }
+        const guideActionBtn = e.target.closest('[data-guide-action]');
+        if (guideActionBtn) {
+          const type = guideActionBtn.dataset.guideAction;
+          if (type === 'quick-add') openItemFormModal(null, true);
+          else switchView(type);
+          return;
+        }
+        const renameCatBtn = e.target.closest('[data-rename-cat]');
+        if (renameCatBtn) {
+          const cat = state.categories.find(c => c.id === renameCatBtn.dataset.renameCat);
+          if (cat) {
+            document.getElementById('rename-cat-id').value = cat.id;
+            document.getElementById('rename-cat-emoji').value = cat.emoji;
+            document.getElementById('rename-cat-name').value = cat.name;
+            document.getElementById('modal-rename-cat').classList.remove('hidden');
+          }
+          return;
+        }
+        const delCatBtn = e.target.closest('[data-delete-cat]');
+        if (delCatBtn) {
+          const id = delCatBtn.dataset.deleteCat;
+          const fallback = state.categories.find(c => c.id !== id);
+          state.items.forEach(i => { if (i.categoryId === id) i.categoryId = fallback.id; });
+          state.categories = state.categories.filter(c => c.id !== id);
+          saveState();
+          renderAll();
+          showToast(`已刪除分類，物品已轉移至「${fallback.name}」`);
+          return;
+        }
+        const delTagBtn = e.target.closest('[data-delete-tag]');
+        if (delTagBtn) {
+          const tag = delTagBtn.dataset.deleteTag;
+          state.tags = state.tags.filter(t => t !== tag);
+          state.items.forEach(i => { i.tags = i.tags.filter(t => t !== tag); });
+          saveState();
+          renderAll();
+          showToast(`已移除標籤「${tag}」`);
+          return;
+        }
+        const todoFilterBtn = e.target.closest('[data-todo-filter]');
+        if (todoFilterBtn) {
+          state.todoFilter = todoFilterBtn.dataset.todoFilter;
+          renderTodosView();
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        const delTodoBtn = e.target.closest('[data-delete-todo]');
+        if (delTodoBtn) {
+          state.todos = state.todos.filter(t => t.id !== delTodoBtn.dataset.deleteTodo);
+          saveState();
+          renderAll();
+          showToast('已刪除待辦事項');
+        }
+      });
+
+      // Todo form & auto-sync
+      document.getElementById('add-todo-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('todo-title-input').value.trim();
+        if (!title) return;
+        state.todos.unshift({
+          id: 'todo_' + Date.now(),
+          title,
+          priority: document.getElementById('todo-priority-input').value,
+          assignee: document.getElementById('todo-assignee-input').value,
+          dueDate: document.getElementById('todo-date-input').value,
+          done: false
+        });
+        document.getElementById('todo-title-input').value = '';
+        saveState();
+        renderAll();
+        showToast('已新增待辦事項');
+      });
+
+      document.getElementById('btn-sync-inventory-todos').addEventListener('click', () => {
+        let added = 0;
+        const existingTitles = new Set(state.todos.map(t => t.title));
+        state.items.forEach(item => {
+          if (isItemLowStock(item)) {
+            const title = `補貨：${item.name}${item.brand ? `（${item.brand}）` : ''}`;
+            if (!existingTitles.has(title)) {
+              state.todos.unshift({ id: 'todo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title, priority: 'high', assignee: '共同', dueDate: '', done: false });
+              existingTitles.add(title);
+              added++;
+            }
+          }
+          if (isItemExpiringSoon(item)) {
+            const title = `檢查效期：${item.name}（${item.expiryDate || '快將過期'}）`;
+            if (!existingTitles.has(title)) {
+              state.todos.unshift({ id: 'todo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title, priority: 'normal', assignee: '共同', dueDate: item.expiryDate || '', done: false });
+              existingTitles.add(title);
+              added++;
+            }
+          }
+        });
+        saveState();
+        renderAll();
+        showToast(added > 0 ? `已從庫存自動加入 ${added} 項提醒` : '庫存相關提醒已全部在待辦清單中');
+      });
+
+      // Guide & Todo checkboxes
+      document.addEventListener('change', (e) => {
+        if (e.target.matches('[data-toggle-phase]')) {
+          const phase = state.guidePhases.find(p => p.id === e.target.dataset.togglePhase);
+          if (phase) {
+            phase.done = e.target.checked;
+            saveState();
+            renderGuideView();
+          }
+        }
+        if (e.target.matches('[data-toggle-todo]')) {
+          const todo = state.todos.find(t => t.id === e.target.dataset.toggleTodo);
+          if (todo) {
+            todo.done = e.target.checked;
+            saveState();
+            renderAll();
+          }
+        }
+      });
+
+      // Baby stage selector
+      document.getElementById('baby-stage-select').addEventListener('change', (e) => {
+        state.babyStage = e.target.value;
+        saveState();
+        renderStagesView();
+        showToast(`已更新寶寶目前階段：${state.babyStage}`);
+      });
+
+      // Detail modal controls
+      document.getElementById('detail-close-btn').addEventListener('click', closeDetailModal);
+      document.getElementById('detail-edit-btn').addEventListener('click', () => {
+        const id = currentDetailId;
+        closeDetailModal();
+        openItemFormModal(id, false);
+      });
+
+      // Photo uploads (Real + Pack)
+      ['input-real-camera', 'input-real-gallery'].forEach(id => {
+        document.getElementById(id).addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          state.formTempPhotos.realPhoto = await compressImageFile(file);
+          renderPhotoPreview(document.getElementById('real-photo-preview'), document.getElementById('clear-real-photo'), state.formTempPhotos.realPhoto, 'image', '未上傳實物照片');
+          e.target.value = '';
+        });
+      });
+      document.getElementById('clear-real-photo').addEventListener('click', () => {
+        state.formTempPhotos.realPhoto = '';
+        renderPhotoPreview(document.getElementById('real-photo-preview'), document.getElementById('clear-real-photo'), '', 'image', '未上傳實物照片');
+      });
+
+      ['input-pack-camera', 'input-pack-gallery'].forEach(id => {
+        document.getElementById(id).addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          state.formTempPhotos.packPhoto = await compressImageFile(file);
+          renderPhotoPreview(document.getElementById('pack-photo-preview'), document.getElementById('clear-pack-photo'), state.formTempPhotos.packPhoto, 'package', '未上傳包裝照片');
+          e.target.value = '';
+        });
+      });
+      document.getElementById('clear-pack-photo').addEventListener('click', () => {
+        state.formTempPhotos.packPhoto = '';
+        renderPhotoPreview(document.getElementById('pack-photo-preview'), document.getElementById('clear-pack-photo'), '', 'package', '未上傳包裝照片');
+      });
+
+      // Item form submit & delete
+      document.getElementById('form-close-btn').addEventListener('click', closeItemFormModal);
+      document.getElementById('form-cancel-btn').addEventListener('click', closeItemFormModal);
+
+      document.getElementById('item-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('form-item-id').value;
+        const selectedTags = [...document.querySelectorAll('input[name="form-tag"]:checked')].map(el => el.value);
+        const stockVal = Math.max(0, parseInt(document.getElementById('field-stock').value || '0', 10));
+
+        const payload = {
+          name: document.getElementById('field-name').value.trim(),
+          brand: document.getElementById('field-brand').value.trim(),
+          spec: document.getElementById('field-spec').value.trim(),
+          categoryId: document.getElementById('field-category').value,
+          location: document.getElementById('field-location').value.trim(),
+          stock: stockVal,
+          unit: document.getElementById('field-unit').value.trim() || '件',
+          minStock: Math.max(0, parseInt(document.getElementById('field-min-stock').value || '0', 10)),
+          buyQty: Math.max(1, parseInt(document.getElementById('field-buy-qty').value || '1', 10)),
+          stage: document.getElementById('field-stage').value,
+          expiryDate: document.getElementById('field-expiry').value,
+          tags: selectedTags,
+          link: document.getElementById('field-link').value.trim(),
+          notes: document.getElementById('field-notes').value.trim(),
+          realPhoto: state.formTempPhotos.realPhoto,
+          packPhoto: state.formTempPhotos.packPhoto,
+          updatedBy: state.activeUser,
+          updatedAt: '2026-11-30'
+        };
+
+        if (id) {
+          const idx = state.items.findIndex(i => i.id === id);
+          if (idx !== -1) {
+            state.items[idx] = { ...state.items[idx], ...payload };
+          }
+          showToast('已更新物品資料');
+        } else {
+          const priceVal = parseFloat(document.getElementById('field-price').value);
+          const channelVal = document.getElementById('field-channel').value.trim();
+          const dateVal = document.getElementById('field-buy-date').value;
+          const purchaseHistory = [];
+          if (!isNaN(priceVal) || channelVal) {
+            purchaseHistory.push({
+              id: 'ph_' + Date.now(),
+              date: dateVal || '2026-11-30',
+              qty: stockVal || 1,
+              price: isNaN(priceVal) ? 0 : priceVal,
+              channel: channelVal || '未填寫',
+              brand: `${payload.brand} ${payload.spec}`.trim()
+            });
+          }
+          state.items.unshift({
+            id: 'item_' + Date.now(),
+            ...payload,
+            purchaseHistory
+          });
+          showToast('已新增物品到庫存');
+        }
+
+        saveState();
+        closeItemFormModal();
+        renderAll();
+      });
+
+      document.getElementById('form-delete-btn').addEventListener('click', () => {
+        const id = document.getElementById('form-item-id').value;
+        if (!id) return;
+        state.items = state.items.filter(i => i.id !== id);
+        saveState();
+        closeItemFormModal();
+        renderAll();
+        showToast('已刪除該物品');
+      });
+
+      // Purchase modal
+      document.getElementById('purchase-close-btn').addEventListener('click', closePurchaseModal);
+      document.getElementById('purchase-cancel-btn').addEventListener('click', closePurchaseModal);
+      document.getElementById('purchase-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const item = state.items.find(i => i.id === document.getElementById('purchase-item-id').value);
+        if (!item) return;
+
+        const qty = Math.max(1, parseInt(document.getElementById('p-qty').value || '1', 10));
+        const price = parseFloat(document.getElementById('p-price').value || '0');
+        const date = document.getElementById('p-date').value || '2026-11-30';
+        const channel = document.getElementById('p-channel').value.trim();
+        const brand = document.getElementById('p-brand').value.trim();
+        const addStock = document.getElementById('p-add-stock').checked;
+
+        item.purchaseHistory = item.purchaseHistory || [];
+        item.purchaseHistory.unshift({
+          id: 'ph_' + Date.now(),
+          date,
+          qty,
+          price: isNaN(price) ? 0 : price,
+          channel,
+          brand
+        });
+
+        if (addStock) {
+          item.stock += qty;
+          item.tags = item.tags.filter(t => t !== '需要補貨');
+        }
+        item.updatedBy = state.activeUser;
+        item.updatedAt = '2026-11-30';
+
+        saveState();
+        closePurchaseModal();
+        renderAll();
+        if (currentDetailId === item.id) openDetailModal(item.id);
+        showToast(addStock ? `已記錄購買並增加 ${qty} ${item.unit} 存貨` : '已新增購買紀錄');
+      });
+
+      // Category management forms
+      document.getElementById('add-category-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emoji = document.getElementById('new-cat-emoji').value.trim() || '🏷️';
+        const name = document.getElementById('new-cat-name').value.trim();
+        if (!name) return;
+        state.categories.push({ id: 'cat_' + Date.now(), emoji, name, examples: '自訂分類' });
+        document.getElementById('new-cat-name').value = '';
+        saveState();
+        renderAll();
+        showToast(`已新增分類「${name}」`);
+      });
+
+      document.getElementById('rename-close-btn').addEventListener('click', () => document.getElementById('modal-rename-cat').classList.add('hidden'));
+      document.getElementById('rename-cancel-btn').addEventListener('click', () => document.getElementById('modal-rename-cat').classList.add('hidden'));
+      document.getElementById('rename-cat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cat = state.categories.find(c => c.id === document.getElementById('rename-cat-id').value);
+        if (cat) {
+          cat.emoji = document.getElementById('rename-cat-emoji').value.trim() || cat.emoji;
+          cat.name = document.getElementById('rename-cat-name').value.trim() || cat.name;
+          saveState();
+          renderAll();
+          showToast('已更新分類名稱');
+        }
+        document.getElementById('modal-rename-cat').classList.add('hidden');
+      });
+
+      // Merge categories
+      document.getElementById('btn-merge-cat-modal').addEventListener('click', () => {
+        if (state.categories.length < 2) {
+          showToast('至少需要兩個分類才能合併');
+          return;
+        }
+        const opts = state.categories.map(c => `<option value="${c.id}">${c.emoji} ${escapeHtml(c.name)}</option>`).join('');
+        document.getElementById('merge-source').innerHTML = opts;
+        document.getElementById('merge-target').innerHTML = opts;
+        document.getElementById('merge-target').selectedIndex = 1;
+        document.getElementById('modal-merge').classList.remove('hidden');
+      });
+      document.getElementById('merge-close-btn').addEventListener('click', () => document.getElementById('modal-merge').classList.add('hidden'));
+      document.getElementById('merge-cancel-btn').addEventListener('click', () => document.getElementById('modal-merge').classList.add('hidden'));
+      document.getElementById('merge-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const src = document.getElementById('merge-source').value;
+        const tgt = document.getElementById('merge-target').value;
+        if (src === tgt) {
+          showToast('來源與目標分類不能相同');
+          return;
+        }
+        state.items.forEach(i => { if (i.categoryId === src) i.categoryId = tgt; });
+        state.categories = state.categories.filter(c => c.id !== src);
+        saveState();
+        document.getElementById('modal-merge').classList.add('hidden');
+        renderAll();
+        showToast('已完成分類合併');
+      });
+
+      // Add Tag
+      document.getElementById('add-tag-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const tag = document.getElementById('new-tag-name').value.trim();
+        if (!tag || state.tags.includes(tag)) return;
+        state.tags.push(tag);
+        document.getElementById('new-tag-name').value = '';
+        saveState();
+        renderSettingsView();
+        showToast(`已新增標籤「${tag}」`);
+      });
+
+      // Export / Import / Reset
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const dataStr = JSON.stringify({
+          activeUser: state.activeUser,
+          babyStage: state.babyStage,
+          categories: state.categories,
+          tags: state.tags,
+          items: state.items,
+          todos: state.todos,
+          guidePhases: state.guidePhases
+        }, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `baby-inventory-backup-2026-11-30.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已下載 JSON 備份檔案');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.items)) throw new Error('Invalid format');
+            state.categories = parsed.categories?.length ? parsed.categories : state.categories;
+            state.tags = parsed.tags?.length ? parsed.tags : state.tags;
+            state.items = parsed.items;
+            state.todos = Array.isArray(parsed.todos) ? parsed.todos : state.todos;
+            state.guidePhases = parsed.guidePhases?.length ? parsed.guidePhases : state.guidePhases;
+            state.babyStage = parsed.babyStage || state.babyStage;
+            saveState();
+            renderAll();
+            showToast('成功匯入家庭育兒庫存資料');
+          } catch (err) {
+            showToast('匯入失敗：檔案格式不正確');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state.categories = structuredClone(DEFAULT_CATEGORIES);
+        state.tags = structuredClone(DEFAULT_TAGS);
+        state.items = structuredClone(DEFAULT_ITEMS);
+        state.todos = structuredClone(DEFAULT_TODOS);
+        state.guidePhases = structuredClone(DEFAULT_GUIDE_PHASES);
+        state.babyStage = '0-3M';
+        saveState();
+        renderAll();
+        showToast('已還原為初始示範資料');
+      });
+    }
+
+    // ==================== BOOT ====================
+    loadState();
+    setupEvents();
+    switchView('inventory');
+  </script>
+</body>
+</html>
